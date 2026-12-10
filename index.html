@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#c8102e">
+<title>Bus Simulator 231 Studnice – Blansko</title>
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:Arial,sans-serif;color:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;pointer-events:none;font-weight:bold;text-shadow:0 0 4px #000}
+#panel{background:rgba(0,0,0,.55);padding:6px 12px;border-radius:10px;font-size:15px}
+#speed{font-size:34px}
+#stop{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#c8102e;padding:8px 18px;border-radius:12px;font-size:18px;font-weight:bold;display:none}
+#wheel{position:fixed;left:3vw;bottom:3vh;width:34vmin;height:34vmin;border-radius:50%;border:2.2vmin solid #222;background:radial-gradient(circle,#444 0 18%,transparent 19%);box-shadow:0 0 0 .6vmin #888 inset}
+#wheel:before,#wheel:after{content:"";position:absolute;background:#222}
+#wheel:before{left:0;right:0;top:48%;height:4%}
+#wheel:after{top:50%;left:48%;width:4%;bottom:0}
+.pedal{position:fixed;bottom:3vh;width:17vmin;height:26vmin;border-radius:2vmin;background:#333;border:.6vmin solid #999;display:flex;align-items:center;justify-content:center;font-size:3.2vmin;font-weight:bold}
+#gas{right:3vw;background:#2e7d32}
+#brake{right:23vmin;background:#b71c1c}
+#door{position:fixed;right:3vw;top:70px;padding:12px 16px;border-radius:12px;background:#1565c0;font-weight:bold}
+#start{position:fixed;inset:0;background:linear-gradient(#c8102e,#5a0a17);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:9}
+#start h1{font-size:6vmin;margin:0 0 1vmin}
+#start button{margin-top:3vmin;font-size:4vmin;padding:2vmin 6vmin;border:0;border-radius:3vmin;background:#fff;color:#c8102e;font-weight:bold}
+</style>
+</head>
+<body>
+<div id="start"><h1>Linka 231</h1><div style="font-size:3.4vmin">Studnice – Blansko</div><div style="font-size:2.6vmin;margin-top:1vmin">Iveco Crossway LE IDS IMK, facelift</div><button id="go">JET</button></div>
+<div id="hud"><div id="panel"><div id="speed">0 km/h</div><div id="next">Další: Studnice</div></div><div id="panel2" class=""><div id="panel" style="text-align:right"><div id="score">0 Kč</div><div id="msg">Připraven</div></div></div></div>
+<div id="stop">ZASTÁVKA – zastav a otevři dveře</div>
+<div id="door">DVEŘE</div>
+<div id="wheel"></div>
+<div id="brake" class="pedal">BRZDA</div>
+<div id="gas" class="pedal">PLYN</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+// ČÁST 1 – ovládání dotykem
+const input={steer:0,gas:0,brake:0};
+const wheelEl=document.getElementById('wheel');
+let wheelTouch=null,wheelAngle=0;
+function wheelCenter(){const r=wheelEl.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
+function angleOf(t){const c=wheelCenter();return Math.atan2(t.clientY-c.y,t.clientX-c.x)}
+let lastA=0;
+wheelEl.addEventListener('touchstart',e=>{wheelTouch=e.changedTouches[0].identifier;lastA=angleOf(e.changedTouches[0])});
+wheelEl.addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(t.identifier===wheelTouch){const a=angleOf(t);let d=a-lastA;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;wheelAngle=Math.max(-2.4,Math.min(2.4,wheelAngle+d));lastA=a;}}});
+wheelEl.addEventListener('touchend',()=>{wheelTouch=null});
+function holdBtn(id,key){const el=document.getElementById(id);el.addEventListener('touchstart',()=>input[key]=1);el.addEventListener('touchend',()=>input[key]=0);el.addEventListener('touchcancel',()=>input[key]=0);el.addEventListener('mousedown',()=>input[key]=1);el.addEventListener('mouseup',()=>input[key]=0)}
+holdBtn('gas','gas');holdBtn('brake','brake');
+let doorOpen=false;
+document.getElementById('door').addEventListener('touchstart',()=>{doorOpen=!doorOpen});
+document.getElementById('door').addEventListener('mousedown',()=>{doorOpen=!doorOpen});
+// KONEC ČÁSTI 1
+</script>
+<!-- ZDE POKRAČUJE ČÁST 2: <!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#c8102e">
+<title>Bus Simulator 231 Studnice – Blansko</title>
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:Arial,sans-serif;color:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;pointer-events:none;font-weight:bold;text-shadow:0 0 4px #000}
+#panel{background:rgba(0,0,0,.55);padding:6px 12px;border-radius:10px;font-size:15px}
+#speed{font-size:34px}
+#stop{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#c8102e;padding:8px 18px;border-radius:12px;font-size:18px;font-weight:bold;display:none}
+#wheel{position:fixed;left:3vw;bottom:3vh;width:34vmin;height:34vmin;border-radius:50%;border:2.2vmin solid #222;background:radial-gradient(circle,#444 0 18%,transparent 19%);box-shadow:0 0 0 .6vmin #888 inset}
+#wheel:before,#wheel:after{content:"";position:absolute;background:#222}
+#wheel:before{left:0;right:0;top:48%;height:4%}
+#wheel:after{top:50%;left:48%;width:4%;bottom:0}
+.pedal{position:fixed;bottom:3vh;width:17vmin;height:26vmin;border-radius:2vmin;background:#333;border:.6vmin solid #999;display:flex;align-items:center;justify-content:center;font-size:3.2vmin;font-weight:bold}
+#gas{right:3vw;background:#2e7d32}
+#brake{right:23vmin;background:#b71c1c}
+#door{position:fixed;right:3vw;top:70px;padding:12px 16px;border-radius:12px;background:#1565c0;font-weight:bold}
+#start{position:fixed;inset:0;background:linear-gradient(#c8102e,#5a0a17);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:9}
+#start h1{font-size:6vmin;margin:0 0 1vmin}
+#start button{margin-top:3vmin;font-size:4vmin;padding:2vmin 6vmin;border:0;border-radius:3vmin;background:#fff;color:#c8102e;font-weight:bold}
+</style>
+</head>
+<body>
+<div id="start"><h1>Linka 231</h1><div style="font-size:3.4vmin">Studnice – Blansko</div><div style="font-size:2.6vmin;margin-top:1vmin">Iveco Crossway LE IDS IMK, facelift</div><button id="go">JET</button></div>
+<div id="hud"><div id="panel"><div id="speed">0 km/h</div><div id="next">Další: Studnice</div></div><div id="panel2" class=""><div id="panel" style="text-align:right"><div id="score">0 Kč</div><div id="msg">Připraven</div></div></div></div>
+<div id="stop">ZASTÁVKA – zastav a otevři dveře</div>
+<div id="door">DVEŘE</div>
+<div id="wheel"></div>
+<div id="brake" class="pedal">BRZDA</div>
+<div id="gas" class="pedal">PLYN</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+// ČÁST 1 – ovládání dotykem
+const input={steer:0,gas:0,brake:0};
+const wheelEl=document.getElementById('wheel');
+let wheelTouch=null,wheelAngle=0;
+function wheelCenter(){const r=wheelEl.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}}
+function angleOf(t){const c=wheelCenter();return Math.atan2(t.clientY-c.y,t.clientX-c.x)}
+let lastA=0;
+wheelEl.addEventListener('touchstart',e=>{wheelTouch=e.changedTouches[0].identifier;lastA=angleOf(e.changedTouches[0])});
+wheelEl.addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(t.identifier===wheelTouch){const a=angleOf(t);let d=a-lastA;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;wheelAngle=Math.max(-2.4,Math.min(2.4,wheelAngle+d));lastA=a;}}});
+wheelEl.addEventListener('touchend',()=>{wheelTouch=null});
+function holdBtn(id,key){const el=document.getElementById(id);el.addEventListener('touchstart',()=>input[key]=1);el.addEventListener('touchend',()=>input[key]=0);el.addEventListener('touchcancel',()=>input[key]=0);el.addEventListener('mousedown',()=>input[key]=1);el.addEventListener('mouseup',()=>input[key]=0)}
+holdBtn('gas','gas');holdBtn('brake','brake');
+let doorOpen=false;
+document.getElementById('door').addEventListener('touchstart',()=>{doorOpen=!doorOpen});
+document.getElementById('door').addEventListener('mousedown',()=>{doorOpen=!doorOpen});
+// KONEC ČÁSTI 1
+</script>
+<!-- ZDE POKRAČUJE ČÁST 2: <script>
+// ČÁST 3 – fyzika jízdy, zastávky, kamera a hlavní smyčka
+const clock=new THREE.Clock();
+let doorTimer=0,gameStarted=false,finished=false;
+const msgEl=document.getElementById('msg'),scoreEl=document.getElementById('score'),speedEl=document.getElementById('speed'),stopEl=document.getElementById('stop');
+
+// Zvuk motoru přes WebAudio, jednoduchý hučivý tón podle rychlosti
+let audio,osc,gain;
+function startAudio(){try{audio=new (window.AudioContext||window.webkitAudioContext)();osc=audio.createOscillator();gain=audio.createGain();osc.type='sawtooth';osc.frequency.value=50;gain.gain.value=.03;osc.connect(gain);gain.connect(audio.destination);osc.start()}catch(e){}}
+
+document.getElementById('go').addEventListener('click',()=>{document.getElementById('start').style.display='none';gameStarted=true;startAudio();if(audio&&audio.state==='suspended')audio.resume()});
+
+function update(dt){
+ if(!gameStarted||finished)return;
+ // Plyn a brzda
+ if(input.gas)speed+=ACC*dt;
+ else speed-=1.2*dt; // dojezd
+ if(input.brake)speed-=BRK*dt;
+ speed=Math.max(0,Math.min(MAXV,speed));
+ // Řízení: volant otáčí autobusem úměrně rychlosti
+ const steer=wheelAngle/2.4;
+ heading+=-steer*speed*0.045*dt;
+ if(!wheelTouch)wheelAngle*=0.9; // volant se sám vrací do středu
+ px+=Math.sin(heading)*speed*dt;
+ pz-=Math.cos(heading)*speed*dt;
+ // Silnice je široká 9 m, mimo ní autobus zpomaluje
+ if(Math.abs(px)>4.2){speed=Math.max(0,speed-8*dt);msgEl.textContent='Mimo vozovku!'}
+ bus.position.set(px,0,pz);bus.rotation.y=-heading;
+
+ // Zastávky
+ const target=stopPos[stopIdx];
+ const dz=pz-target;
+ if(stopIdx<STOPS.length){
+  const near=Math.abs(dz)<8&&px>1.5;
+  stopEl.style.display=near?'block':'none';
+  if(near&&speed<0.5&&doorOpen&&!stoppedOK){
+   stoppedOK=true;money+=20+Math.floor(Math.random()*60);scoreEl.textContent=money+' Kč';msgEl.textContent='Nástup a výstup: '+STOPS[stopIdx];
+   doorTimer=3;
+  }
+  if(stoppedOK){doorTimer-=dt;if(doorTimer<=0&&!doorOpen){stoppedOK=false;stopIdx++;label();msgEl.textContent='Pokračuj'}}
+  if(dz<-12&&!stoppedOK){msgEl.textContent='Zastávku jsi minul';stopIdx++;money=Math.max(0,money-30);scoreEl.textContent=money+' Kč';label()}
+ }
+ if(stopIdx>=STOPS.length){finished=true;msgEl.textContent='Konec linky, Blansko aut.st.';stopEl.style.display='none'}
+
+ // Kamera z pohledu řidiče, mírně nad volantem
+ camera.position.set(px+Math.sin(heading)*-0.0+0.55*Math.cos(heading),2.5,pz+0.3);
+ camera.position.x=px-0.6*Math.cos(heading)*-1-Math.sin(heading)*5.2;
+ camera.position.z=pz+Math.cos(heading)*5.2;
+ camera.rotation.set(0,-heading,0);
+ if(osc)osc.frequency.value=45+speed*6;
+ speedEl.textContent=Math.round(speed*3.6)+' km/h';
+}
+
+function loop(){
+ requestAnimationFrame(loop);
+ const dt=Math.min(clock.getDelta(),0.05);
+ update(dt);
+ renderer.render(scene,camera);
+}
+loop();
+
+// Registrace service workeru, aby šlo hru nainstalovat jako aplikaci
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// KONEC ČÁSTI 3
+</script>
+</body>
+</html>, autobus a trasa -->, autobus a trasa -->
